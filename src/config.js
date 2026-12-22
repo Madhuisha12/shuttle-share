@@ -4,12 +4,12 @@
 //     These values are NOT secret; security comes from firestore.rules.
 // ─────────────────────────────────────────────────────────────
 export const firebaseConfig = {
-  apiKey: 'PASTE_ME',
-  authDomain: 'PASTE_ME.firebaseapp.com',
-  projectId: 'PASTE_ME',
-  storageBucket: 'PASTE_ME.appspot.com',
-  messagingSenderId: 'PASTE_ME',
-  appId: 'PASTE_ME',
+  apiKey: 'AIzaSyA4EAehROKDi7-6_0bMylHnNYWPW_mZeA0',
+  authDomain: 'shuttle-share.firebaseapp.com',
+  projectId: 'shuttle-share',
+  storageBucket: 'shuttle-share.firebasestorage.app',
+  messagingSenderId: '829767121508',
+  appId: '1:829767121508:web:1ac3f004db1410383a7d71',
 };
 
 // ─────────────────────────────────────────────────────────────
