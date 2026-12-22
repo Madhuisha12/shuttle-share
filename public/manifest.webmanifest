@@ -1,0 +1,14 @@
+{
+  "name": "Shuttle Share",
+  "short_name": "Shuttle",
+  "description": "Won a badminton court in the ballot? Share it with players within 5 km.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f7f5",
+  "theme_color": "#0f7b5f",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}

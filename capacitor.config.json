@@ -1,0 +1,11 @@
+{
+  "appId": "io.github.shuttleshare",
+  "appName": "Shuttle Share",
+  "webDir": "dist",
+  "plugins": {
+    "FirebaseAuthentication": {
+      "skipNativeAuth": true,
+      "providers": ["google.com"]
+    }
+  }
+}

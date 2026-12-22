@@ -1,0 +1,63 @@
+rules_version = '2';
+// Paste this into Firebase console → Firestore Database → Rules → Publish.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    match /courts/{courtId} {
+      // Only signed-in (Google) users can see courts.
+      allow read: if request.auth != null;
+
+      // Anyone signed in can share a court they own, starting with no players.
+      allow create: if request.auth != null
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.venue is string
+        && request.resource.data.venue.size() > 0
+        && request.resource.data.venue.size() <= 100
+        && request.resource.data.spots is int
+        && request.resource.data.spots >= 1
+        && request.resource.data.spots <= 20
+        && request.resource.data.lat is number
+        && request.resource.data.lng is number
+        && request.resource.data.geohash is string
+        && request.resource.data.startAt is timestamp
+        && request.resource.data.endAt is timestamp
+        && request.resource.data.endAt > request.resource.data.startAt
+        && request.resource.data.playerIds == []
+        && request.resource.data.players == {};
+
+      // Others may only add or remove THEMSELVES from the player list.
+      allow update: if request.auth != null && (isJoin() || isLeave());
+
+      // Only the host can delete their court.
+      allow delete: if request.auth != null && resource.data.ownerId == request.auth.uid;
+
+      function onlyPlayersChanged() {
+        return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['playerIds', 'players'])
+          && request.resource.data.players.keys().toSet() == request.resource.data.playerIds.toSet();
+      }
+
+      function isJoin() {
+        let before = resource.data.playerIds;
+        let after = request.resource.data.playerIds;
+        return onlyPlayersChanged()
+          && resource.data.ownerId != request.auth.uid
+          && !(request.auth.uid in before)
+          && after.size() == before.size() + 1
+          && after.hasAll(before)
+          && request.auth.uid in after
+          && after.size() <= resource.data.spots
+          && request.time < resource.data.endAt;
+      }
+
+      function isLeave() {
+        let before = resource.data.playerIds;
+        let after = request.resource.data.playerIds;
+        return onlyPlayersChanged()
+          && request.auth.uid in before
+          && !(request.auth.uid in after)
+          && before.size() == after.size() + 1
+          && before.hasAll(after);
+      }
+    }
+  }
+}
