@@ -28,7 +28,7 @@ GitHub can only host static files. It can't store data or log people in, so the 
 Create a new **public** repo called `shuttle-share` on github.com (public repos get free Pages and Actions), then from this folder:
 ```bash
 git init && git add . && git commit -m "Shuttle Share" && git branch -M main
-git remote add origin https://github.com/YOUR_USERNAME/shuttle-share.git
+git remote add origin https://github.com/Madhuisha12/shuttle-share.git
 git push -u origin main
 ```
 The first Android build will fail until step 4 is done. That's expected.
@@ -36,13 +36,13 @@ The first Android build will fail until step 4 is done. That's expected.
 ### 2. Create a Firebase project
 1. Go to <https://console.firebase.google.com>, click **Add project**, and use the free Spark plan.
 2. **Build → Authentication → Get started → Sign-in method → Google → Enable**.
-3. Still in Authentication: **Settings → Authorized domains → Add domain** `YOUR_USERNAME.github.io`.
+3. Still in Authentication: **Settings → Authorized domains → Add domain** `madhuisha12.github.io`.
 4. **Build → Firestore Database → Create database**. Pick the location nearest you and start in **production mode**.
 5. In Firestore, open **Rules**, paste in the contents of [`firestore.rules`](firestore.rules), and click **Publish**.
 
 ### 3. Connect the web app
 1. Firebase **Project settings → General → Your apps → Web (`</>`)**. Register it, then copy the `firebaseConfig` values.
-2. Paste them into [`src/config.js`](src/config.js) and set `PUBLIC_URL` to `https://YOUR_USERNAME.github.io/shuttle-share/`.
+2. Paste them into [`src/config.js`](src/config.js) and set `PUBLIC_URL` to `https://madhuisha12.github.io/shuttle-share/`.
 
 ### 4. Make a signing key (needed for Google login in the APK)
 Google only allows sign-in from an APK whose signing key it knows about. Make one key and reuse it for every build:
@@ -70,8 +70,8 @@ Repo **Settings → Pages → Source: GitHub Actions**.
 ```bash
 git add . && git commit -m "Add Firebase config" && git push
 ```
-- **Web app:** `https://YOUR_USERNAME.github.io/shuttle-share/`. Open it in Chrome on Android, then **⋮ → Add to Home screen**.
-- **APK:** `https://github.com/YOUR_USERNAME/shuttle-share/releases/latest/download/ShuttleShare.apk`. Open the link on the phone and allow "install unknown apps" for your browser.
+- **Web app:** `https://madhuisha12.github.io/shuttle-share/`. Open it in Chrome on Android, then **⋮ → Add to Home screen**.
+- **APK:** `https://github.com/Madhuisha12/shuttle-share/releases/latest/download/ShuttleShare.apk`. Open the link on the phone and allow "install unknown apps" for your browser.
 
 Every push to `main` rebuilds both.
 

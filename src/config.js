@@ -16,7 +16,7 @@ export const firebaseConfig = {
 //  2) Your GitHub Pages address, used for share links sent from
 //     the Android app, e.g. 'https://yourname.github.io/shuttle-share/'
 // ─────────────────────────────────────────────────────────────
-export const PUBLIC_URL = 'https://YOUR_GITHUB_USERNAME.github.io/shuttle-share/';
+export const PUBLIC_URL = 'https://madhuisha12.github.io/shuttle-share/';
 
 // How far away people can see your court.
 export const RADIUS_KM = 5;
