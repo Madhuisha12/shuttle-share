@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "829767121508",
+    "project_id": "shuttle-share",
+    "storage_bucket": "shuttle-share.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:829767121508:android:edcf15278b17276a3a7d71",
+        "android_client_info": {
+          "package_name": "io.github.shuttleshare"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "829767121508-no89rd9sd2eji9rum8a2qqrktuvjovoc.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "io.github.shuttleshare",
+            "certificate_hash": "f2b506c61624c044e5fb19841d020a39df4ff1cb"
+          }
+        },
+        {
+          "client_id": "829767121508-0a392o72o77grvpf83rlcv2nj6ieid7t.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD3aBJoHsv7MDjS8IGvTbNOoP00BGR2N-w"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "829767121508-0a392o72o77grvpf83rlcv2nj6ieid7t.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
