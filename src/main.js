@@ -16,6 +16,11 @@ import {
 } from 'firebase/firestore';
 import { geohashForLocation, geohashQueryBounds, distanceBetween } from 'geofire-common';
 import { firebaseConfig, PUBLIC_URL, RADIUS_KM } from './config.js';
+// Badminton venues bookable on ActiveSG (sport halls + school halls), from activesgcircle.gov.sg.
+import VENUES from './venues.json';
+
+const SG_CENTER = [1.3521, 103.8198];
+const venueByName = new Map(VENUES.map((v) => [v.name, v]));
 
 // ───────────────────────── setup ─────────────────────────
 const isNative = Capacitor.isNativePlatform();
@@ -267,7 +272,12 @@ async function renderNearby(view) {
     list.classList.remove('loading');
     list.innerHTML = courts.length
       ? courts.map(courtCard).join('')
-      : `<div class="empty">No open courts nearby right now.<br>Got one from the ballot? <button class="link" id="go-share">Share it →</button></div>`;
+      : `<div class="empty">
+          <b>No one within ${RADIUS_KM} km has shared a court yet.</b><br>
+          Courts appear here when players who won an ActiveSG ballot share their slot in this app.
+          Invite your badminton group so there are more courts to join!<br><br>
+          Won a court yourself? <button class="link" id="go-share">Share it →</button>
+        </div>`;
     bindCards(list);
     const go = list.querySelector('#go-share');
     if (go) go.onclick = () => { state.tab = 'share'; render(); };
@@ -300,7 +310,16 @@ function renderShare(view) {
   view.innerHTML = `
     <h2>Share a court you won</h2>
     <form id="f" class="form">
-      <label>Venue<input name="venue" required maxlength="100" placeholder="e.g. City Sports Centre"></label>
+      <div class="venue-pick">
+        <label>Venue<input id="vq" autocomplete="off" placeholder="Search ${VENUES.length} ActiveSG venues…"></label>
+        <div id="vlist" class="vlist" hidden></div>
+        <div id="vchosen" class="vchosen" hidden></div>
+        <input type="hidden" name="venue">
+      </div>
+      <div id="other-wrap" class="form-sub" hidden>
+        <label>Venue name<input id="other-name" maxlength="100" placeholder="e.g. Kampung Admiralty CC"></label>
+        <button type="button" class="link" id="back-list">← Pick from the ActiveSG list instead</button>
+      </div>
       <label>Court no. <small>(optional)</small><input name="courtNo" maxlength="10" placeholder="e.g. 3"></label>
       <div class="row">
         <label>Date<input type="date" name="date" required min="${iso}" value="${iso}"></label>
@@ -312,33 +331,99 @@ function renderShare(view) {
       <label>Players needed<input type="number" name="spots" min="1" max="20" value="3" required></label>
       <label>Notes <small>(optional)</small><textarea name="notes" maxlength="500" rows="2" placeholder="Level, shuttle type, cost split…"></textarea></label>
       <label>Contact <small>(optional, visible to signed-in players)</small><input name="contact" maxlength="100" placeholder="e.g. WhatsApp number or Telegram @handle"></label>
-      <div class="loc-head">
-        <span>Court location — tap the map to move the pin</span>
+      <div id="other-loc" hidden>
+        <div class="loc-head">Court location: search the address or tap the map</div>
+        <div class="search"><input id="q" placeholder="Search address or postal code…"><button type="button" class="btn small" id="qbtn">Search</button></div>
       </div>
-      <div class="search"><input id="q" placeholder="Search venue address…"><button type="button" class="btn small" id="qbtn">Search</button></div>
       <div id="map" class="map"></div>
       <button class="btn primary" type="submit">Share with players nearby</button>
     </form>`;
 
-  const map = L.map(view.querySelector('#map'), { zoomControl: true }).setView([20, 0], 2);
+  const map = L.map(view.querySelector('#map'), { zoomControl: true }).setView(SG_CENTER, 11);
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19, attribution: '© OpenStreetMap',
   }).addTo(map);
   let pin = null;
+  let mode = 'list'; // 'list' = ActiveSG venue chosen from the list, 'other' = typed name + map pin
   const setPin = (lat, lng, zoom) => {
     if (pin) pin.setLatLng([lat, lng]);
     else pin = L.circleMarker([lat, lng], { radius: 11, color: '#fff', weight: 3, fillColor: '#0f7b5f', fillOpacity: 1 }).addTo(map);
     map.setView([lat, lng], zoom || map.getZoom());
   };
-  map.on('click', (e) => setPin(e.latlng.lat, e.latlng.lng));
-  getHere().then((h) => setPin(h.lat, h.lng, 15)).catch((e) => toast(e.message));
+  map.on('click', (e) => { if (mode === 'other') setPin(e.latlng.lat, e.latlng.lng); });
   setTimeout(() => map.invalidateSize(), 50);
+
+  // ── Venue picker: type to filter; with no text, nearest venues come first ──
+  const vq = view.querySelector('#vq');
+  const vlist = view.querySelector('#vlist');
+  const vchosen = view.querySelector('#vchosen');
+  const venueInput = view.querySelector('input[name=venue]');
+  const otherWrap = view.querySelector('#other-wrap');
+  const otherLoc = view.querySelector('#other-loc');
+  const otherName = view.querySelector('#other-name');
+  let here = null;
+  getHere().then((h) => { here = h; if (!vlist.hidden) showList(); }).catch(() => {});
+
+  const kmTo = (v) => (here ? distanceBetween([v.lat, v.lng], [here.lat, here.lng]) : null);
+  const showList = () => {
+    const q = vq.value.trim().toLowerCase();
+    let items = VENUES.map((v) => ({ v, km: kmTo(v) }));
+    if (q) items = items.filter(({ v }) => `${v.name} ${v.address} ${v.region}`.toLowerCase().includes(q));
+    items.sort((a, b) => (a.km ?? 0) - (b.km ?? 0) || a.v.name.localeCompare(b.v.name));
+    vlist.innerHTML = items.slice(0, 30).map(({ v, km }) => `
+        <button type="button" class="vitem" data-name="${esc(v.name)}">
+          <b>${esc(v.name)}</b><span>${esc(v.address)}${km != null ? ` · ${fmtKm(km)}` : ''}</span>
+        </button>`).join('')
+      + (items.length ? '' : '<div class="vnone">No ActiveSG venue matches.</div>')
+      + '<button type="button" class="vitem other" data-other="1"><b>My venue isn\'t listed</b><span>e.g. a community club. Type the name and pin it on the map</span></button>';
+    vlist.hidden = false;
+  };
+  const choose = (v) => {
+    mode = 'list';
+    venueInput.value = v.name;
+    vq.parentElement.hidden = true;
+    vlist.hidden = true;
+    otherWrap.hidden = true;
+    otherLoc.hidden = true;
+    otherName.required = false;
+    vchosen.hidden = false;
+    vchosen.innerHTML = `<div><b>${esc(v.name)}</b><span>${esc(v.address)}</span></div><button type="button" class="link" id="vchange">Change</button>`;
+    vchosen.querySelector('#vchange').onclick = () => {
+      vchosen.hidden = true; vq.parentElement.hidden = false; vq.value = ''; venueInput.value = ''; vq.focus(); showList();
+    };
+    setPin(v.lat, v.lng, 16);
+  };
+  const chooseOther = () => {
+    mode = 'other';
+    venueInput.value = '';
+    vlist.hidden = true;
+    vq.parentElement.hidden = true;
+    otherWrap.hidden = false;
+    otherLoc.hidden = false;
+    otherName.required = true;
+    otherName.value = vq.value.trim();
+    otherName.focus();
+    if (here) setPin(here.lat, here.lng, 15);
+  };
+  view.querySelector('#back-list').onclick = () => {
+    mode = 'list';
+    otherWrap.hidden = true; otherLoc.hidden = true; otherName.required = false;
+    vq.parentElement.hidden = false; vq.value = ''; vq.focus(); showList();
+  };
+  vq.oninput = showList;
+  vq.onfocus = showList;
+  vlist.onclick = (e) => {
+    const b = e.target.closest('.vitem');
+    if (!b) return;
+    if (b.dataset.other) chooseOther();
+    else choose(venueByName.get(b.dataset.name));
+  };
 
   const doSearch = async () => {
     const q = view.querySelector('#q').value.trim();
     if (!q) return;
     try {
-      const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(q)}`);
+      const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=sg&q=${encodeURIComponent(q)}`);
       const [hit] = await r.json();
       if (!hit) return toast('No match — try tapping the map instead');
       setPin(+hit.lat, +hit.lon, 16);
@@ -349,8 +434,10 @@ function renderShare(view) {
 
   view.querySelector('#f').onsubmit = async (e) => {
     e.preventDefault();
-    if (!pin) return toast('Tap the map to set the court location');
     const f = Object.fromEntries(new FormData(e.target));
+    f.venue = mode === 'other' ? otherName.value : f.venue;
+    if (!f.venue.trim()) { vq.focus(); showList(); return toast('Pick a venue from the list'); }
+    if (!pin) return toast('Tap the map to set the court location');
     const start = new Date(`${f.date}T${f.start}`);
     let end = new Date(`${f.date}T${f.end}`);
     if (end <= start) end = new Date(end.getTime() + 86400000); // past midnight
@@ -427,6 +514,7 @@ async function openCourt(id) {
         ${!mine && !joined && left > 0 && !past ? '<button class="btn primary" id="join">Join this game</button>' : ''}
         ${joined ? '<button class="btn" id="leave">Leave game</button>' : ''}
         <a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${c.lat},${c.lng}">Directions</a>
+        ${venueByName.get(c.venue)?.book ? `<a class="btn" target="_blank" rel="noopener" href="${esc(venueByName.get(c.venue).book)}">ActiveSG page</a>` : ''}
         <button class="btn" id="share">Share</button>
         ${mine ? '<button class="btn danger" id="del">Delete</button>' : ''}
         <button class="btn ghost" id="close">Close</button>

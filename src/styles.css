@@ -12,6 +12,7 @@
   --safe-bot: env(safe-area-inset-bottom, 0px);
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html, body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.4 system-ui, -apple-system, Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
 button, input, textarea { font: inherit; }
 h1, h2, h3 { margin: 0; }
@@ -92,3 +93,16 @@ main { padding: 4px 16px calc(90px + var(--safe-bot)); max-width: 640px; margin:
 
 @keyframes fade { from { opacity: 0; } }
 @keyframes up { from { transform: translateY(40px); opacity: 0.5; } }
+
+/* Venue picker */
+.venue-pick { display: flex; flex-direction: column; gap: 6px; }
+.vlist { max-height: 300px; overflow: auto; background: #fff; border: 1px solid var(--line); border-radius: 12px; }
+.vitem { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--line); background: none; padding: 10px 12px; cursor: pointer; color: var(--ink); }
+.vitem:last-child { border-bottom: 0; }
+.vitem:active, .vitem:hover { background: var(--bg); }
+.vitem span, .vchosen span { font-size: 0.8rem; color: var(--muted); font-weight: 400; }
+.vitem.other b { color: var(--green); }
+.vnone { padding: 10px 12px; color: var(--muted); font-size: 0.9rem; }
+.vchosen { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: #def5ea; border-radius: 12px; padding: 10px 12px; }
+.vchosen div { display: flex; flex-direction: column; }
+.form-sub { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
